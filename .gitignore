@@ -1,0 +1,9 @@
+target/
+dist/
+*.log
+/preview.png
+/QA.md
+.env*
+*.db*
+*.pem
+*.key
