@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+ xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+ xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+ xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+ IgnorableNamespaces="uap desktop rescap">
+ <Identity Name="ClipVault.Local" Publisher="CN=ClipVault Local" Version="0.0.0.0" ProcessorArchitecture="x64"/>
+ <Properties>
+  <DisplayName>ClipVault</DisplayName>
+  <PublisherDisplayName>ClipVault</PublisherDisplayName>
+  <Logo>Assets\Store.png</Logo>
+ </Properties>
+ <Dependencies>
+  <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>
+ </Dependencies>
+ <Resources><Resource Language="vi-VN"/><Resource Language="en-US"/></Resources>
+ <Applications>
+  <Application Id="App" Executable="ClipVault.exe" EntryPoint="Windows.FullTrustApplication">
+   <uap:VisualElements DisplayName="ClipVault" Description="Clipboard manager with OCR and optional AI"
+    BackgroundColor="transparent" Square150x150Logo="Assets\Medium.png" Square44x44Logo="Assets\Small.png"/>
+   <Extensions>
+    <desktop:Extension Category="windows.startupTask" Executable="ClipVault.exe" EntryPoint="Windows.FullTrustApplication">
+     <desktop:StartupTask TaskId="ClipVaultStartup" Enabled="false" DisplayName="ClipVault"/>
+    </desktop:Extension>
+   </Extensions>
+  </Application>
+ </Applications>
+ <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
+</Package>

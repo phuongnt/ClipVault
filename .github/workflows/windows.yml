@@ -1,0 +1,86 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup default stable
+      - run: cargo fmt --check
+      - run: cargo test --release --locked
+      - run: cargo clippy --release --locked --all-features --no-deps -- -D warnings
+      - run: cargo build --release --locked
+      - name: Pack and verify MSIX
+        env:
+          STORE_NAME: ${{ vars.STORE_NAME }}
+          STORE_DISPLAY: ${{ vars.STORE_DISPLAY }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+        run: ./packaging/package.ps1 -Store:([bool]$env:STORE_NAME)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-unsigned
+          path: dist/*/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        id: exe
+        with:
+          name: portable
+          path: target/release/clipvault.exe
+          if-no-files-found: error
+    outputs:
+      artifact: ${{ steps.exe.outputs.artifact-id }}
+  sign:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: build
+    runs-on: windows-2025
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: SignPath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT }}
+          github-artifact-id: ${{ needs.build.outputs.artifact }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - name: Verify Authenticode and hash signed binary
+        env:
+          EXPECTED: ${{ vars.SIGNPATH_SUBJECT }}
+        run: |
+          $sig = Get-AuthenticodeSignature signed/clipvault.exe
+          if (!$env:EXPECTED -or $sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -ne $env:EXPECTED -or !$sig.TimeStamperCertificate) { throw 'Signature verification failed' }
+          New-Item -ItemType Directory public
+          Copy-Item signed/clipvault.exe public/ClipVault.exe
+          "$( (Get-FileHash public/ClipVault.exe).Hash.ToLowerInvariant() )  ClipVault.exe" | Set-Content public/SHA256SUMS -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-portable
+          path: public/*
+  publish:
+    needs: sign
+    permissions:
+      contents: write
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-portable
+          path: public
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" public/ClipVault.exe public/SHA256SUMS --verify-tag --repo "$env:GITHUB_REPOSITORY" --generate-notes

@@ -419,6 +419,28 @@ unsafe fn try_paste(target: usize, listener: HWND, vi: bool, seq: u32, queued: b
     );
 }
 pub fn startup(enable: Option<bool>) -> std::io::Result<bool> {
+    use windows::ApplicationModel::{Package, StartupTask, StartupTaskState as State};
+    if Package::Current().is_ok() {
+        let change = || -> windows::core::Result<bool> {
+            let task = StartupTask::GetAsync(windows::core::h!("ClipVaultStartup"))?.join()?;
+            let state = match enable {
+                Some(true) => task.RequestEnableAsync()?.join()?,
+                Some(false) => {
+                    task.Disable()?;
+                    task.State()?
+                }
+                None => task.State()?,
+            };
+            Ok(matches!(state, State::Enabled | State::EnabledByPolicy))
+        };
+        let active = change().map_err(|e| std::io::Error::other(e.to_string()))?;
+        if enable.is_some_and(|requested| requested != active) {
+            return Err(std::io::Error::other(
+                "Check Windows Settings > Apps > Startup or administrator policy.",
+            ));
+        }
+        return Ok(active);
+    }
     use winreg::{RegKey, enums::*};
     let (key, _) = RegKey::predef(HKEY_CURRENT_USER)
         .create_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")?;
