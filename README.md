@@ -1,6 +1,10 @@
 # ClipVault
 
-**Trình quản lý clipboard cho Windows x64 · v0.4.0 · Giao diện tiếng Việt và tiếng Anh**
+**Trình quản lý clipboard cho Windows x64 · Giao diện tiếng Việt và tiếng Anh**
+
+[![Windows](https://github.com/phuongnt/ClipVault/actions/workflows/windows.yml/badge.svg)](https://github.com/phuongnt/ClipVault/actions/workflows/windows.yml) · [GPL-3.0-only](LICENSE) · [Code signing policy](packaging/README.md)
+
+**Bản phát hành v0.4.0** · Mã nguồn trên main đã cập nhật lên 0.4.1. Gói MSIX trong CI dành cho kiểm thử và chưa được Microsoft Store ký.
 
 **[Tải trực tiếp ClipVault.exe cho Windows x64 (15,23 MiB)](https://github.com/phuongnt/ClipVault/releases/download/v0.4.0/ClipVault.exe)** · [Ghi chú phát hành và SHA-256](https://github.com/phuongnt/ClipVault/releases/tag/v0.4.0)
 
@@ -117,6 +121,8 @@ cargo run --release --locked --features preview -- --preview
 Lệnh cuối tạo ảnh giao diện bằng cơ sở dữ liệu mẫu trong RAM. Ảnh xuất ra `preview.png` và `target/`. Thêm `--ai-test` sau `--preview` để chạy kịch bản AI mô phỏng.
 
 ## Hướng dẫn chi tiết
+
+- [Build Windows, đóng gói MSIX và cấu hình SignPath](packaging/README.md)
 
 - [Lịch sử, định dạng và hàng đợi](Phase2.md)
 - [Bộ sưu tập, gõ tắt, OCR và xuất tệp](Phase3.md)
