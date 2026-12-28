@@ -2,6 +2,10 @@
 
 **Trình quản lý clipboard cho Windows x64 · v0.4.0 · Giao diện tiếng Việt và tiếng Anh**
 
+**[Tải trực tiếp ClipVault.exe cho Windows x64 (15,23 MiB)](https://github.com/phuongnt/ClipVault/releases/download/v0.4.0/ClipVault.exe)** · [Ghi chú phát hành và SHA-256](https://github.com/phuongnt/ClipVault/releases/tag/v0.4.0)
+
+Tải và chạy `ClipVault.exe`. Nếu đang dùng bản cũ, chọn **Exit** ở khay hệ thống trước. Bản EXE chưa ký số nên Windows có thể hiện cảnh báo.
+
 Nhấn **Alt + V** ngay trong ô đang soạn để tìm lại văn bản, ảnh hoặc tệp đã sao chép. ClipVault hỗ trợ tìm tiếng Việt không dấu, dán nhiều mục theo thứ tự, nhận dạng chữ trên ảnh và xử lý văn bản bằng AI tùy chọn.
 
 | Lịch sử và hàng đợi | Dịch sang tiếng Việt |
