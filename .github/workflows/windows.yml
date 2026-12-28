@@ -2,6 +2,7 @@ name: Windows
 on:
   push:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -21,11 +22,15 @@ jobs:
       - run: cargo clippy --release --locked --all-features --no-deps -- -D warnings
       - run: cargo build --release --locked
       - name: Pack and verify MSIX
+        id: pack
         env:
           STORE_NAME: ${{ vars.STORE_NAME }}
           STORE_DISPLAY: ${{ vars.STORE_DISPLAY }}
           STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
-        run: ./packaging/package.ps1 -Store:([bool]$env:STORE_NAME)
+        run: |
+          ./packaging/package.ps1 -Store:([bool]$env:STORE_NAME)
+          $version = (Get-Item target/release/clipvault.exe).VersionInfo.ProductVersion
+          "version=$version" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64-unsigned
@@ -38,6 +43,7 @@ jobs:
           path: target/release/clipvault.exe
           if-no-files-found: error
     outputs:
+      version: ${{ steps.pack.outputs.version }}
       artifact: ${{ steps.exe.outputs.artifact-id }}
   sign:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
@@ -56,6 +62,8 @@ jobs:
           signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
           artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT }}
           github-artifact-id: ${{ needs.build.outputs.artifact }}
+          parameters: |
+            version: "${{ needs.build.outputs.version }}"
           wait-for-completion: true
           output-artifact-directory: signed
       - name: Verify Authenticode and hash signed binary
@@ -83,4 +91,4 @@ jobs:
           path: public
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" public/ClipVault.exe public/SHA256SUMS --verify-tag --repo "$env:GITHUB_REPOSITORY" --generate-notes
+        run: gh release create "$env:GITHUB_REF_NAME" public/ClipVault.exe public/SHA256SUMS --verify-tag --repo "$env:GITHUB_REPOSITORY" --generate-notes --notes "[Code signing policy](https://github.com/phuongnt/ClipVault/blob/main/packaging/README.md)"

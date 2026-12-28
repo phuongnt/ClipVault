@@ -2,10 +2,11 @@
 param([string]$Exe = 'target/release/clipvault.exe', [switch]$Store)
 $ErrorActionPreference = 'Stop'
 Set-Location "$PSScriptRoot/.."
-if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path $Exe))).Contains('preview.png')) {
-    throw 'Preview executable rejected. Build with cargo build --release --locked first.'
-}
 $version = (Get-Content Cargo.toml | Select-String '^version = "([0-9.]+)"').Matches[0].Groups[1].Value
+$info = (Get-Item $Exe).VersionInfo
+if ($info.ProductName -cne 'ClipVault' -or $info.ProductVersion -cne $version -or $info.FileVersion -cne $version) {
+    throw 'Wrong product or version. Run cargo build --release --locked without preview.'
+}
 if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") { throw 'Tag/version mismatch' }
 [xml]$manifest = Get-Content "$PSScriptRoot/AppxManifest.xml" -Raw
 $id = $manifest.Package.Identity

@@ -50,7 +50,40 @@ fn main() {
     }
     ico.extend(pixels);
     fs::write(out.join("app.ico"), ico).unwrap();
-    fs::write(out.join("app.rc"), "101 ICON \"app.ico\"\n").unwrap();
+    let version = env!("CARGO_PKG_VERSION");
+    let numbers = version.replace('.', ",");
+    let product = if cfg!(feature = "preview") {
+        "ClipVault Preview"
+    } else {
+        "ClipVault"
+    };
+    let rc_source = format!(
+        r#"101 ICON "app.ico"
+1 VERSIONINFO
+FILEVERSION {numbers},0
+PRODUCTVERSION {numbers},0
+FILEOS 0x40004L
+FILETYPE 1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "ProductName", "{product}\0"
+            VALUE "FileDescription", "{product}\0"
+            VALUE "OriginalFilename", "ClipVault.exe\0"
+            VALUE "ProductVersion", "{version}\0"
+            VALUE "FileVersion", "{version}\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+"#
+    );
+    fs::write(out.join("app.rc"), rc_source).unwrap();
     let sdk = PathBuf::from(env::var_os("ProgramFiles(x86)").unwrap()).join(r"Windows Kits\10\bin");
     let rc = fs::read_dir(sdk)
         .unwrap()
